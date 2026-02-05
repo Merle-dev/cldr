@@ -6,6 +6,7 @@ use std::sync::{LazyLock, Mutex};
 
 use anyhow::Result;
 use chrono::{Datelike, NaiveDate, Utc};
+use chrono_tz::Europe;
 use clap::Parser;
 use directories::UserDirs;
 use ratatui::DefaultTerminal;
@@ -124,7 +125,7 @@ fn run(mut terminal: DefaultTerminal, cli: Cli) -> Result<()> {
             )
         })
         .unwrap_or_else(|| {
-            let utc = Utc::now();
+            let utc = Utc::now().with_timezone(&Europe::Amsterdam);
             NaiveDate::from_ymd_opt(utc.year(), utc.month(), utc.day()).unwrap()
         });
 
@@ -241,7 +242,7 @@ fn new_month(
         selected: old_month.selected,
         days: new_month.days.into_iter().rev().collect(),
         current_day: {
-            let utc = Utc::now();
+            let utc = Utc::now().with_timezone(&Europe::Amsterdam);
             utc.year() == new_date.year() && utc.month() == new_date.month()
         }
         .then(|| new_date.day() as usize),
@@ -349,9 +350,9 @@ impl Widget for Month {
 fn get_chrono_data(now: NaiveDate) -> Month {
     let month_num = now.month();
     let name = format!("{} {}", now.year(), MONTH_NAMES[month_num as usize - 1]);
-    let utc = Utc::now();
+    let utc = Utc::now().with_timezone(&Europe::Amsterdam);
     let current_day =
-        (utc.year() == now.year() && utc.month() == now.month()).then(|| now.day() as usize);
+        (utc.year() == now.year() && utc.month() == now.month()).then(|| now.day0() as usize);
 
     let start_date = NaiveDate::from_ymd_opt(now.year(), month_num, 1).unwrap();
     let first_week = start_date.iso_week().week() as usize;
